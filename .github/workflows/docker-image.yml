@@ -23,23 +23,10 @@ jobs:
       yacd: ${{ steps.check.outputs.yacd }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
       - name: Check release tag
         id: check
         shell: bash
-        env:
-          BEFORE: ${{ github.event.before }}
         run: |
-          # 自动发布只看本次推送中的内核版本变化，手动运行可重试
-          if [[ -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]]; then
-            changed=$(git diff --name-only -G '^MetaCubeX/mihomo=' "$BEFORE" HEAD -- version.txt)
-            if [[ -z "$changed" ]]; then
-              echo "内核版本未变，跳过构建"
-              exit 0
-            fi
-          fi
-
           mihomo=$(sed -n 's|^MetaCubeX/mihomo=||p' version.txt)
           yacd=$(sed -n 's|^MetaCubeX/Yacd-meta=||p' version.txt)
           version='^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$'
@@ -48,7 +35,7 @@ jobs:
             exit 1
           fi
 
-          # 沿用仓库不带 v 的内核版本号
+          # 只按远端的内核版本标签去重，沿用不带 v 的格式
           tag="${mihomo#v}"
           existing=$(git ls-remote --tags origin "refs/tags/$tag")
           if [[ -n "$existing" ]]; then
