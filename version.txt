@@ -1,0 +1,3 @@
+MetaCubeX/mihomo=v1.19.36
+# Yacd-meta 必须更新  docker/yacd.patch，避免前端补丁失效
+MetaCubeX/Yacd-meta=v0.10.0

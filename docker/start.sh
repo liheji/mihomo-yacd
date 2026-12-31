@@ -1,16 +1,17 @@
 #!/bin/sh
+set -eu
 
-# wait create config.yaml
+# 等待挂载目录中的配置文件就绪
 sleep 5s
 
-# secret-key
-secret_key=$(grep '^secret:' /root/.config/mihomo/config.yaml | awk '{print $2}' | tr -d '\n')
-regex='secret="[^"]*"'
-new_secret="secret=\"$secret_key\""
-sed -i "s|$regex|$new_secret|g" /usr/share/nginx/html/index.html
+# 用内核自带的 yq 读取密钥，供面板自动登录
+config=/root/.config/mihomo/config.yaml
+secret_json='""'
+if [ -f "$config" ]; then
+    secret_json=$(/mihomo yq -o=json -I=0 '.secret // "" | tostring' "$config")
+fi
+printf 'document.getElementById("app").dataset.secret = %s;\n' "$secret_json" > /run/yacd-runtime.js
 
-# start nginx
+# 固定控制地址，与 Nginx 的 /api 反向代理保持一致
 /usr/sbin/nginx
-
-# start mihomo
-/mihomo
+exec /mihomo "$@" -ext-ctl 127.0.0.1:9090

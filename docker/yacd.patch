@@ -1,0 +1,53 @@
+--- a/index.html
++++ b/index.html
+@@ -19,7 +19,8 @@
+     <title>yacd</title>
+   </head>
+   <body>
+-    <div id="app" data-base-url="http://127.0.0.1:9090"></div>
++    <div id="app" data-base-url="/api" data-secret=""></div>
++    <script src="/yacd-runtime.js"></script>
+     <script type="module" src="/src/main.tsx"></script>
+   </body>
+ </html>
+--- a/src/store/app.ts
++++ b/src/store/app.ts
+@@ -42,9 +42,10 @@
+   syncThemeColorMeta(theme);
+ }
+ 
++const app = document.getElementById('app');
+ const defaultClashAPIConfig = {
+-  baseURL: document.getElementById('app')?.getAttribute('data-base-url') ?? 'http://127.0.0.1:9090',
+-  secret: '',
++  baseURL: new URL(app?.dataset.baseUrl ?? '/api', window.location.origin).href,
++  secret: app?.dataset.secret ?? '',
+   addedAt: 0,
+ };
+ 
+@@ -151,6 +152,9 @@
+   if (query.port) {
+     url.port = query.port;
+   }
++  if (curr.baseURL === defaultClashAPIConfig.baseURL && !query.hostname?.startsWith('http')) {
++    if (url.origin !== window.location.origin) url.pathname = '/';
++  }
+ 
+   // url.href is a stringifier and it appends a trailing slash
+   // that is not we want
+--- a/src/features/backend/utils.ts
++++ b/src/features/backend/utils.ts
+@@ -96,7 +96,12 @@
+   }
+ 
+   const hostname = isIPv6(trimmedHost) ? `[${trimmedHost}]` : trimmedHost;
+-  return { baseURL: `${protocol}://${hostname}:${trimmedPort}` };
++  const baseURL = `${protocol}://${hostname}:${trimmedPort}`;
++  // 编辑内置后端时，表单只有协议、主机和端口，需要补回同源反向代理路径。
++  if (URL.canParse(baseURL) && new URL(baseURL).origin === window.location.origin) {
++    return { baseURL: window.location.origin + '/api' };
++  }
++  return { baseURL };
+ }
+ 
+ // 连不上的地址（被防火墙丢包）fetch 会一直挂着，测试按钮不能无限转圈
